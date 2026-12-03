@@ -20,6 +20,12 @@ input[type=range]::-webkit-slider-runnable-track{height:20px;background:transpar
 input[type=range]::-moz-range-track{height:20px;background:transparent}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:28px;margin-top:-4px;background:var(--fg);border:2px solid var(--bg);outline:2px solid var(--fg)}
 input[type=range]::-moz-range-thumb{width:6px;height:24px;border-radius:0;background:var(--fg);border:2px solid var(--bg);outline:2px solid var(--fg)}
+#profile{text-align:center;margin-bottom:48px}
+#profile .emo{font-size:44px;line-height:1.2}
+#profile .title{font-weight:bold;font-size:34px;margin-top:6px}
+#profile .tag{color:var(--muted);font-size:17px;margin-top:8px}
+.scale{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--muted)}
+.val{margin-top:6px;font-size:15px}
 .save{display:flex;gap:8px;margin-top:8px}
 .save input{flex:1;min-width:0;font:inherit;padding:6px 8px;border:2px solid var(--fg);background:var(--bg);color:var(--fg);border-radius:0}
 button{font:inherit;font-weight:bold;padding:6px 14px;border:2px solid var(--fg);background:var(--fg);color:var(--bg);cursor:pointer;border-radius:0}
@@ -31,6 +37,7 @@ button{font:inherit;font-weight:bold;padding:6px 14px;border:2px solid var(--fg)
 </head>
 <body>
 <main>
+  <div id="profile"><div class="emo"></div><div class="title"></div><div class="tag"></div></div>
   <div id="sliders"></div>
   <div class="save"><input id="name" type="text" placeholder="Name" maxlength="40"><button id="save">Save</button></div>
   <ul class="saved" id="list"></ul>
@@ -46,12 +53,45 @@ var ranges=[];
 var wrap=document.getElementById("sliders");
 SLIDERS.forEach(function(pair){
   var row=document.createElement("div");row.className="row";
-  row.innerHTML='<div class="labels"><span></span><span></span></div><div class="track"><input type="range" min="0" max="100" value="50"></div>';
+  var nums='';for(var n=0;n<=100;n+=10)nums+='<span>'+n+'</span>';
+  row.innerHTML='<div class="labels"><span></span><span></span></div><div class="track"><input type="range" min="0" max="100" value="50"></div><div class="scale">'+nums+'</div><div class="val">Value: <strong>50</strong></div>';
   var s=row.querySelectorAll(".labels span");s[0].textContent=pair[0];s[1].textContent=pair[1];
-  ranges.push(row.querySelector("input"));
+  var inp=row.querySelector("input"),out=row.querySelector(".val strong");
+  inp.addEventListener("input",function(){out.textContent=inp.value;updateProfile();});
+  inp.showValue=function(){out.textContent=inp.value;updateProfile();};
+  ranges.push(inp);
   wrap.appendChild(row);
 });
 
+var WORDS=[
+ [["Active","⚡"],["Moderate","😐"],["Lazy","😴"]],
+ [["Idiot","🤪"],["Average","🧍"],["Genius","🧠"]],
+ [["Submissive","🙇"],["Balanced","⚖️"],["Dominant","👑"]]
+];
+var TAGS=[
+ "Works hard, follows orders, skipped the instructions 🫡",
+ "The perfect employee 📈",
+ "Loud, busy, and confidently wrong 📢",
+ "A founder in the making 🚀",
+ "Vibes only, no plans 🛋️",
+ "Brilliant, but will do it tomorrow 🤔",
+ "Delegates everything, understands nothing 🙃",
+ "THE BEST. Gets everyone else to do it brilliantly 🏆✨"
+];
+function updateProfile(){
+  if(ranges.length<3)return;
+  var v=ranges.map(function(r){return Number(r.value);});
+  var lvl=v.map(function(x){return x<40?0:(x>60?2:1);});
+  var order=[0,2,1];
+  var words=[],emos=[];
+  order.forEach(function(i){var w=WORDS[i][lvl[i]];words.push(w[0]);emos.push(w[1]);});
+  var tag="A balanced mix 🎭";
+  if(lvl.indexOf(1)===-1){tag=TAGS[(lvl[0]/2)*4+(lvl[2]/2)*2+(lvl[1]/2)];}
+  var p=document.getElementById("profile");
+  p.querySelector(".emo").textContent=emos.join(" ");
+  p.querySelector(".title").textContent=words.join(" ");
+  p.querySelector(".tag").textContent=tag;
+}
 var nameEl=document.getElementById("name"),list=document.getElementById("list");
 function render(){
   list.innerHTML="";
@@ -63,7 +103,7 @@ function render(){
     d.appendChild(n);d.appendChild(v);
     var x=document.createElement("button");x.className="x";x.textContent="\u00d7";x.setAttribute("aria-label","Delete");
     x.onclick=function(e){e.stopPropagation();saved.splice(idx,1);persist();render();};
-    li.onclick=function(){s.values.forEach(function(val,i){ranges[i].value=val;});};
+    li.onclick=function(){s.values.forEach(function(val,i){ranges[i].value=val;ranges[i].showValue();});};
     li.appendChild(d);li.appendChild(x);list.appendChild(li);
   });
 }
@@ -74,7 +114,7 @@ function save(){
 }
 document.getElementById("save").onclick=save;
 nameEl.addEventListener("keydown",function(e){if(e.key==="Enter")save();});
-render();
+render();updateProfile();
 </script>
 </body>
 </html>
