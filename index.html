@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sliders</title>
+<style>
+:root{--bg:#fff;--fg:#000;--muted:#666;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111;--fg:#fff;--muted:#999;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111;--fg:#fff;--muted:#999;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Arial,Helvetica,sans-serif}
+main{max-width:760px;margin:0 auto;padding:48px 24px}
+.row{margin-bottom:48px}
+.labels{display:flex;justify-content:space-between;font-weight:bold;font-size:22px;margin-bottom:10px}
+.track{position:relative;height:20px}
+.track::before{content:"";position:absolute;inset:0;border:2px solid var(--fg);background:var(--bg)}
+input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:20px;background:transparent}
+input[type=range]::-moz-range-track{height:20px;background:transparent}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:28px;margin-top:-4px;background:var(--fg);border:2px solid var(--bg);outline:2px solid var(--fg)}
+input[type=range]::-moz-range-thumb{width:6px;height:24px;border-radius:0;background:var(--fg);border:2px solid var(--bg);outline:2px solid var(--fg)}
+.save{display:flex;gap:8px;margin-top:8px}
+.save input{flex:1;min-width:0;font:inherit;padding:6px 8px;border:2px solid var(--fg);background:var(--bg);color:var(--fg);border-radius:0}
+button{font:inherit;font-weight:bold;padding:6px 14px;border:2px solid var(--fg);background:var(--fg);color:var(--bg);cursor:pointer;border-radius:0}
+.saved{list-style:none;margin:16px 0 0;padding:0}
+.saved li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--muted);cursor:pointer}
+.saved .v{color:var(--muted);margin-left:10px;font-size:14px}
+.saved .x{background:none;color:var(--fg);border:none;padding:0 6px}
+</style>
+</head>
+<body>
+<main>
+  <div id="sliders"></div>
+  <div class="save"><input id="name" type="text" placeholder="Name" maxlength="40"><button id="save">Save</button></div>
+  <ul class="saved" id="list"></ul>
+</main>
+<script>
+var SLIDERS=[["Active","Lazy"],["Idiot","Genius"],["Submissive","Dominant"]];
+var KEY="sliders-saved-sets-v1";
+var saved=[];
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(Array.isArray(p))saved=p;}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}}
+
+var ranges=[];
+var wrap=document.getElementById("sliders");
+SLIDERS.forEach(function(pair){
+  var row=document.createElement("div");row.className="row";
+  row.innerHTML='<div class="labels"><span></span><span></span></div><div class="track"><input type="range" min="0" max="100" value="50"></div>';
+  var s=row.querySelectorAll(".labels span");s[0].textContent=pair[0];s[1].textContent=pair[1];
+  ranges.push(row.querySelector("input"));
+  wrap.appendChild(row);
+});
+
+var nameEl=document.getElementById("name"),list=document.getElementById("list");
+function render(){
+  list.innerHTML="";
+  saved.forEach(function(s,idx){
+    var li=document.createElement("li");
+    var d=document.createElement("div");
+    var n=document.createElement("strong");n.textContent=s.name;
+    var v=document.createElement("span");v.className="v";v.textContent=s.values.join(" / ");
+    d.appendChild(n);d.appendChild(v);
+    var x=document.createElement("button");x.className="x";x.textContent="\u00d7";x.setAttribute("aria-label","Delete");
+    x.onclick=function(e){e.stopPropagation();saved.splice(idx,1);persist();render();};
+    li.onclick=function(){s.values.forEach(function(val,i){ranges[i].value=val;});};
+    li.appendChild(d);li.appendChild(x);list.appendChild(li);
+  });
+}
+function save(){
+  var n=nameEl.value.trim();if(!n)return nameEl.focus();
+  saved.push({name:n,values:ranges.map(function(r){return Number(r.value);})});
+  nameEl.value="";persist();render();
+}
+document.getElementById("save").onclick=save;
+nameEl.addEventListener("keydown",function(e){if(e.key==="Enter")save();});
+render();
+</script>
+</body>
+</html>
